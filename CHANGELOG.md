@@ -4,6 +4,13 @@ All notable changes to the `open-md-in-browser` extension are documented in this
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.6.1 - 2026-06-04
+
+### Security
+
+* Preview server now refuses to serve workspace paths whose segments include a dotfile, `.git`, or `node_modules` (e.g. `.env`, `.git/config`), blocking accidental exfiltration of credentials and dependency trees.
+* Preview server now serves workspace files only when their extension is on a known allow-list; previously unknown extensions (e.g. `.pem`, `.key`) were served as `application/octet-stream`.
+
 ## 0.6.0 - 2026-05-14
 
 ### Added

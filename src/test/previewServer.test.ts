@@ -93,6 +93,14 @@ suite('PreviewServer', () => {
     fs.writeFileSync(path.join(tmpDir, 'other.md'), '# Other\n\nContent here.\n', 'utf8');
     fs.writeFileSync(path.join(tmpDir, 'nested', 'doc.md'), '# Nested Doc\n', 'utf8');
     fs.writeFileSync(path.join(tmpDir, 'doc.markdown'), '# Markdown Extension\n', 'utf8');
+    // Fixtures for workspace-file hardening: denied path segments and a
+    // disallowed extension.
+    fs.writeFileSync(path.join(tmpDir, '.env'), 'SECRET=topsecret\n', 'utf8');
+    fs.mkdirSync(path.join(tmpDir, '.git'));
+    fs.writeFileSync(path.join(tmpDir, '.git', 'config'), '[core]\n', 'utf8');
+    fs.mkdirSync(path.join(tmpDir, 'node_modules', 'pkg'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'node_modules', 'pkg', 'index.js'), 'module.exports = {};\n', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'secret.pem'), '-----BEGIN KEY-----\n', 'utf8');
   });
 
   suiteTeardown(() => {
@@ -483,6 +491,48 @@ suite('PreviewServer', () => {
       const res = await httpGet(uri, '/doc.markdown');
       assert.strictEqual(res.statusCode, 200);
       assert.strictEqual(res.headers['content-type'], 'text/html; charset=utf-8');
+    });
+  });
+
+  suite('workspace file hardening', () => {
+    test('dotfile (.env) inside root returns 403 and does not leak contents', async () => {
+      const uri = await server.publish('<p>x</p>', tmpDir);
+      const res = await httpGet(uri, '/.env');
+      assert.strictEqual(res.statusCode, 403);
+      assert.ok(!res.body.toString('utf8').includes('topsecret'), 'must not leak dotfile contents');
+    });
+
+    test('.git directory contents return 403', async () => {
+      const uri = await server.publish('<p>x</p>', tmpDir);
+      const res = await httpGet(uri, '/.git/config');
+      assert.strictEqual(res.statusCode, 403);
+    });
+
+    test('node_modules contents return 403', async () => {
+      const uri = await server.publish('<p>x</p>', tmpDir);
+      const res = await httpGet(uri, '/node_modules/pkg/index.js');
+      assert.strictEqual(res.statusCode, 403);
+    });
+
+    test('disallowed extension (.pem) returns 403 and does not leak contents', async () => {
+      const uri = await server.publish('<p>x</p>', tmpDir);
+      const res = await httpGet(uri, '/secret.pem');
+      assert.strictEqual(res.statusCode, 403);
+      assert.ok(!res.body.toString('utf8').includes('BEGIN KEY'), 'must not leak key contents');
+    });
+
+    test('HEAD on a denied dotfile returns 403 with empty body', async () => {
+      const uri = await server.publish('<p>x</p>', tmpDir);
+      const res = await httpRequest(uri, { method: 'HEAD', path: '/.env' });
+      assert.strictEqual(res.statusCode, 403);
+      assert.strictEqual(res.body.length, 0);
+    });
+
+    test('allow-listed extension (.png) inside root is still served', async () => {
+      const uri = await server.publish('<p>x</p>', tmpDir);
+      const res = await httpGet(uri, '/asset.png');
+      assert.strictEqual(res.statusCode, 200);
+      assert.strictEqual(res.headers['content-type'], 'image/png');
     });
   });
 
