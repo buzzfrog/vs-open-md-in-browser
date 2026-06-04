@@ -40,6 +40,20 @@ const MIME_TYPES: Record<string, string> = {
 
 const ALLOWED_METHODS = 'GET, HEAD';
 
+// Workspace files may only be served when their extension is on this
+// allow-list. Mirrors `MIME_TYPES` (the content types we can label) plus
+// `.markdown`, which the renderer branch handles but may also be fetched raw.
+// Anything else — extensionless files, `.env`, `.pem`, `.key`, etc. — is
+// rejected so the preview server never serves arbitrary file types.
+const WORKSPACE_EXT_ALLOWLIST = new Set([...Object.keys(MIME_TYPES), '.markdown']);
+
+// Reject any served path whose segments include a dotfile (matched by
+// `\.[^\\/]+`, which also covers `.git`) or `node_modules`. Defense-in-depth on
+// top of realpath containment: blocks exfiltration of `.env`, `.git/config`,
+// credential dotfiles, and dependency trees even when they resolve inside the
+// served root.
+const DENY_SEGMENT_RE = /(^|[\\/])(\.[^\\/]+|node_modules)([\\/]|$)/;
+
 // `style-src 'self' 'unsafe-inline'` is required because Mermaid v11 injects
 // both inline `style="..."` attributes and `<style>` elements inside its
 // rendered SVG output. Nonces/hashes are infeasible for dynamically generated
@@ -408,6 +422,18 @@ export class PreviewServer implements vscode.Disposable {
         return;
       }
 
+      // Reject any descendant whose path segments include a dotfile, `.git`, or
+      // `node_modules`, even when the target resolves inside the served root.
+      // Computed from the realpath relative to the real root so symlink targets
+      // cannot smuggle a denied segment past this check.
+      const relFromRoot = path.relative(realRoot, realResolved);
+      if (DENY_SEGMENT_RE.test(relFromRoot)) {
+        res.statusCode = 403;
+        setCommonHeaders(res);
+        endResponse(res, method, 'Forbidden.');
+        return;
+      }
+
       fs.stat(realResolved, (statErr, stats) => {
         if (statErr || !stats.isFile()) {
           res.statusCode = 404;
@@ -438,6 +464,12 @@ export class PreviewServer implements vscode.Disposable {
             setIndexHtmlHeaders(res);
             endResponse(res, method, renderedHtml);
           });
+          return;
+        }
+        if (!WORKSPACE_EXT_ALLOWLIST.has(ext)) {
+          res.statusCode = 403;
+          setCommonHeaders(res);
+          endResponse(res, method, 'Forbidden.');
           return;
         }
         const mime = MIME_TYPES[ext] ?? 'application/octet-stream';
