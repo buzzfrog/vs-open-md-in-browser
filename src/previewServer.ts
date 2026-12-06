@@ -18,12 +18,8 @@ function pathStartsWith(child: string, parent: string): boolean {
 }
 
 const MIME_TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.htm': 'text/html; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -40,6 +36,10 @@ const MIME_TYPES: Record<string, string> = {
 
 const ALLOWED_METHODS = 'GET, HEAD';
 
+// Raw workspace documents must not execute code, including standalone SVGs.
+const WORKSPACE_CONTENT_SECURITY_POLICY =
+  "default-src 'none'; style-src 'unsafe-inline'; sandbox; base-uri 'none'; frame-ancestors 'none'";
+
 // Workspace files may only be served when their extension is on this
 // allow-list. Mirrors `MIME_TYPES` (the content types we can label) plus
 // `.markdown`, which the renderer branch handles but may also be fetched raw.
@@ -52,7 +52,7 @@ const WORKSPACE_EXT_ALLOWLIST = new Set([...Object.keys(MIME_TYPES), '.markdown'
 // top of realpath containment: blocks exfiltration of `.env`, `.git/config`,
 // credential dotfiles, and dependency trees even when they resolve inside the
 // served root.
-const DENY_SEGMENT_RE = /(^|[\\/])(\.[^\\/]+|node_modules)([\\/]|$)/;
+const DENY_SEGMENT_RE = /(^|[\\/])(\.[^\\/]+|node_modules)([\\/]|$)/i;
 
 // `style-src 'self' 'unsafe-inline'` is required because Mermaid v11 injects
 // both inline `style="..."` attributes and `<style>` elements inside its
@@ -477,6 +477,7 @@ export class PreviewServer implements vscode.Disposable {
         res.setHeader('Content-Type', mime);
         res.setHeader('Content-Length', String(stats.size));
         setCommonHeaders(res);
+        res.setHeader('Content-Security-Policy', WORKSPACE_CONTENT_SECURITY_POLICY);
         if (method === 'HEAD') {
           res.end();
           return;

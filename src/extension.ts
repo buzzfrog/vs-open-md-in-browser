@@ -45,7 +45,7 @@ export function githubSlugify(text: string): string {
  * with the same slug-deduplication logic used by the renderer. Both
  * `addHeadingIds` and `extractToc` use this so they can never drift apart.
  */
-export function parseHeadings(tokens: ReturnType<MarkdownIt['parse']>): Array<{ level: number; text: string; slug: string }> {
+export function parseHeadings(tokens: ReturnType<MarkdownIt.MarkdownIt['parse']>): Array<{ level: number; text: string; slug: string }> {
   const slugCounts: Record<string, number> = {};
   const headings: Array<{ level: number; text: string; slug: string }> = [];
   for (let i = 0; i < tokens.length; i++) {
@@ -68,7 +68,7 @@ export function parseHeadings(tokens: ReturnType<MarkdownIt['parse']>): Array<{ 
   return headings;
 }
 
-function addHeadingIds(md: MarkdownIt): void {
+function addHeadingIds(md: MarkdownIt.MarkdownIt): void {
   md.core.ruler.push('heading_ids', (state) => {
     const parsed = parseHeadings(state.tokens);
     let headingIndex = 0;

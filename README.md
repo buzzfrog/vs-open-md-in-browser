@@ -1,4 +1,7 @@
-# Open Markdown in Browser
+---
+title: Open Markdown in Browser
+description: Render Markdown documents in your default web browser
+---
 
 Render the active or selected Markdown file as a complete HTML document and open it in your default web browser.
 
@@ -29,14 +32,24 @@ This extension does not contribute settings yet.
 
 ## Known Limitations
 
+* Links to raw workspace HTML and JavaScript files are blocked. SVG images remain available, but standalone SVG documents cannot run scripts.
+* Dotfiles, dependency directories, and unsupported file types are not served by the preview server.
 * Some browsers restrict cross-directory loads from `file://` URLs. Images outside the Markdown file's directory may not load when the rendered HTML lives in extension storage.
 * The extension does not run in virtual workspaces because it depends on Node `fs` to read the source file.
 * In untrusted workspaces, the extension still renders Markdown but raw HTML in the source remains disabled.
 
 ## Requirements
 
-* VS Code 1.85.0 or later (runtime)
-* Node.js 20 or later (development workflows: `npm install`, `npm run lint`, `npm test`, `npm run package`)
+* VS Code 1.146.0 or later (runtime)
+* Node.js 22.13.0 or later (development workflows: `npm install`, `npm run lint`, `npm test`, `npm run package`)
+
+## Dependency security
+
+`npm audit` checks installed package versions, not libraries embedded inside browser bundles.
+Mermaid 12.4.1 embeds DOMPurify 3.4.17 even though its installed dependency resolves to 3.5.1.
+The embedded version has [template-sanitization advisories](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
+These require a client-side template engine to evaluate sanitized expressions; this preview does not use one.
+Recheck the embedded sanitizer when upgrading Mermaid.
 
 ## Release Notes
 

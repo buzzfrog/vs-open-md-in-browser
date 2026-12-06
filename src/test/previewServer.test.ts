@@ -101,6 +101,14 @@ suite('PreviewServer', () => {
     fs.mkdirSync(path.join(tmpDir, 'node_modules', 'pkg'), { recursive: true });
     fs.writeFileSync(path.join(tmpDir, 'node_modules', 'pkg', 'index.js'), 'module.exports = {};\n', 'utf8');
     fs.writeFileSync(path.join(tmpDir, 'secret.pem'), '-----BEGIN KEY-----\n', 'utf8');
+    for (const ext of ['html', 'htm', 'js', 'mjs']) {
+      fs.writeFileSync(path.join(tmpDir, `untrusted.${ext}`), '<script>fetch("secrets.json")</script>', 'utf8');
+    }
+    fs.writeFileSync(
+      path.join(tmpDir, 'untrusted.svg'),
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>fetch("secrets.json")</script></svg>',
+      'utf8'
+    );
   });
 
   suiteTeardown(() => {
@@ -495,6 +503,31 @@ suite('PreviewServer', () => {
   });
 
   suite('workspace file hardening', () => {
+    for (const ext of ['html', 'htm', 'js', 'mjs']) {
+      test(`workspace .${ext} is refused for GET and HEAD`, async () => {
+        const uri = await server.publish('<p>x</p>', tmpDir);
+        for (const method of ['GET', 'HEAD']) {
+          const res = await httpRequest(uri, { method, path: `/untrusted.${ext}` });
+          assert.strictEqual(res.statusCode, 403);
+          assert.ok(!res.body.toString('utf8').includes('<script>'));
+          if (method === 'HEAD') {
+            assert.strictEqual(res.body.length, 0);
+          }
+        }
+      });
+    }
+
+    test('workspace SVG stays available but cannot execute scripts or retain the preview origin', async () => {
+      const uri = await server.publish('<p>x</p>', tmpDir);
+      const res = await httpGet(uri, '/untrusted.svg');
+      assert.strictEqual(res.statusCode, 200);
+      assert.strictEqual(res.headers['content-type'], 'image/svg+xml');
+      const directives = String(res.headers['content-security-policy']).split(';').map(s => s.trim());
+      assert.ok(directives.includes("default-src 'none'"));
+      assert.ok(directives.includes('sandbox'));
+      assert.ok(!directives.some(s => s.includes('allow-scripts') || s.includes('allow-same-origin')));
+    });
+
     test('dotfile (.env) inside root returns 403 and does not leak contents', async () => {
       const uri = await server.publish('<p>x</p>', tmpDir);
       const res = await httpGet(uri, '/.env');
