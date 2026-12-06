@@ -209,11 +209,11 @@ export function extractToc(body: string): string {
     text: escapeHtml(h.text)
   }));
 
-  let html = '<nav class="toc-sidebar" aria-label="Table of Contents"><ol>';
+  let html = '<nav class="toc-sidebar" aria-label="Table of Contents"><details class="toc-details" open><summary>Table of Contents</summary><ol>';
   for (const h of escaped) {
     html += `<li class="toc-level-${h.level}"><a href="#${h.slug}">${h.text}</a></li>`;
   }
-  html += '</ol></nav>';
+  html += '</ol></details></nav>';
   return html;
 }
 

@@ -17,6 +17,9 @@ Render the active or selected Markdown file as a complete HTML document and open
 * Styles output with [github-markdown-css](https://github.com/sindresorhus/github-markdown-css).
 * Resolves relative image and link URLs against the source file's directory.
 * Opens the rendered HTML in the system default browser via `vscode.env.openExternal`.
+* Shows a table of contents for documents with at least four H1-H4 headings.
+  On viewports below 1544 CSS pixels, expand the Table of Contents control above the article.
+  Wider viewports show the contents in a fixed sidebar.
 
 ## Usage
 
