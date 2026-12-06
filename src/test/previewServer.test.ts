@@ -116,7 +116,7 @@ suite('PreviewServer', () => {
   });
 
   setup(() => {
-    server = new PreviewServer({ idleShutdownMs: 50 });
+    server = new PreviewServer();
   });
 
   teardown(() => {
@@ -178,6 +178,8 @@ suite('PreviewServer', () => {
   // See DD-01 in the planning log.
 
   test('idle timer disposes server within ~150 ms when idleShutdownMs is 50', async () => {
+    server.dispose();
+    server = new PreviewServer({ idleShutdownMs: 50 });
     const uri = await server.publish('<p>x</p>', tmpDir);
     const [host, portStr] = uri.authority.split(':');
     const port = Number.parseInt(portStr, 10);
@@ -634,7 +636,7 @@ suite('PreviewServer', () => {
     });
 
     setup(() => {
-      assetServer = new PreviewServer({ idleShutdownMs: 50, extensionPath: extDir });
+      assetServer = new PreviewServer({ extensionPath: extDir });
     });
 
     teardown(() => {
@@ -747,7 +749,7 @@ suite('PreviewServer', () => {
     });
 
     test('asset route returns 404 when extensionPath is not configured', async () => {
-      const noExtServer = new PreviewServer({ idleShutdownMs: 50 });
+      const noExtServer = new PreviewServer();
       try {
         const uri = await noExtServer.publish('<p>x</p>', tmpDir);
         const res = await httpGet(uri, '/_assets/mermaid.esm.min.mjs');
