@@ -236,6 +236,10 @@ body.markdown-body {
   padding: 0;
 }
 
+.toc-details > summary {
+  display: none;
+}
+
 .toc-sidebar li {
   margin: 2px 0;
 }
@@ -266,12 +270,41 @@ body.markdown-body {
   font-weight: 600;
 }
 
-/* Hide TOC on viewports where it cannot sit fully outside the 980px column.
+/* Use an inline disclosure where the sidebar cannot fit outside the column.
    Math: 50% >= 490 (half body) + 250 (toc width 220 + padding-right 12 + 18 buffer)
               + 32 (gap)  ->  viewport >= 1544px. */
 @media (max-width: 1543px) {
   .toc-sidebar {
-    display: none;
+    position: static;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    border: 1px solid var(--borderColor-default, #d0d7de);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 24px;
+  }
+
+  .toc-details > summary {
+    display: list-item;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .toc-details > summary:focus-visible {
+    outline: 2px solid var(--color-accent-fg, #0969da);
+    outline-offset: 4px;
+  }
+
+  .toc-details[open] > ol {
+    margin-top: 8px;
+    max-height: 50vh;
+    overflow-y: auto;
+  }
+
+  .toc-sidebar a {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

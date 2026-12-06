@@ -1,5 +1,15 @@
 const toc = document.querySelector('.toc-sidebar');
 if (toc) {
+  const details = toc.querySelector('.toc-details');
+  const narrowViewport = window.matchMedia('(max-width: 1543px)');
+  if (details) {
+    function updateTocLayout() {
+      details.open = !narrowViewport.matches;
+    }
+    updateTocLayout();
+    narrowViewport.addEventListener('change', updateTocLayout);
+  }
+
   const tocLinks = toc.querySelectorAll('a');
   const headingIds = Array.from(tocLinks).map(a => a.getAttribute('href')?.slice(1)).filter(Boolean);
 
@@ -24,8 +34,10 @@ if (toc) {
             const active = toc.querySelector(`a[href="#${CSS.escape(entry.target.id)}"]`);
             if (active) {
               active.classList.add('active');
-              // Scroll TOC to keep active item visible
-              active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+              // Only the fixed sidebar can scroll without moving the article.
+              if (!narrowViewport.matches) {
+                active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+              }
             }
           }
         }

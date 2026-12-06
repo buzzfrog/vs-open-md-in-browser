@@ -188,6 +188,12 @@ suite('extractToc', () => {
     assert.ok(toc.includes('href="#d"'));
   });
 
+  test('wraps TOC links in a native disclosure that is expanded without scripts', () => {
+    const toc = extractToc('## A\n## B\n## C\n## D');
+    assert.match(toc, /<details class="toc-details" open><summary>Table of Contents<\/summary><ol>/);
+    assert.ok(toc.endsWith('</ol></details></nav>'));
+  });
+
   test('handles duplicate headings with suffix', () => {
     const body = '## Foo\n## Foo\n## Foo\n## Bar';
     const toc = extractToc(body);
