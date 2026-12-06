@@ -1,8 +1,33 @@
+---
+description: Release history for Open Markdown in Browser
+---
+
 # Changelog
 
 All notable changes to the `open-md-in-browser` extension are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## 0.6.2 - 2026-12-06
+
+Marketplace prerelease.
+
+### Security
+
+* Block raw workspace HTML and JavaScript files from the preview server.
+* Sandbox raw workspace responses, including SVG documents, with a restrictive Content Security Policy.
+* Match denied workspace path segments case-insensitively.
+* Update runtime and development dependencies to patched releases.
+* Override vulnerable transitive glob, minimatch, diff, and serialize-javascript versions until the test and packaging tools update their dependency ranges.
+
+### Changed
+
+* Require VS Code 1.146.0 or later and Node.js 22.13.0 or later for development.
+* Upgrade Mermaid to 12 and markdown-it to 15. Keep TypeScript on the latest release supported by typescript-eslint.
+
+### Internal
+
+* Use the production idle timeout in HTTP tests, reserving the short timeout for the idle-shutdown test to avoid connection resets on busy hosts.
 
 ## 0.6.1 - 2026-06-04
 
